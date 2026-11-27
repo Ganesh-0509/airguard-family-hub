@@ -1,0 +1,73 @@
+╔════════════════════════════════════════════════════════════════╗
+║          QUICK GOOGLE DRIVE UPLOAD - 3 EASY STEPS             ║
+╚════════════════════════════════════════════════════════════════╝
+
+✓ Google Drive is now open in your browser
+✓ File Explorer is showing the video location
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+📹 VIDEO TO UPLOAD: airguard-demo.webm (9.7 MB)
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+STEP 1: UPLOAD THE VIDEO
+═══════════════════════
+
+METHOD A - Drag & Drop (EASIEST):
+   1. Look at the File Explorer window (should be open)
+   2. Find "airguard-demo.webm" file
+   3. Click and HOLD on the file
+   4. Drag it to your Google Drive browser tab
+   5. Drop it anywhere in the main area
+   6. Wait 10-30 seconds for upload ✓
+
+METHOD B - Upload Button:
+   1. In Google Drive, click "New" (blue button, top-left)
+   2. Select "File upload"
+   3. Choose "airguard-demo.webm"
+   4. Click "Open"
+   5. Wait for upload to complete ✓
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+STEP 2: MAKE IT SHAREABLE
+═══════════════════════════
+
+   1. Find your uploaded file "airguard-demo.webm" in Google Drive
+   2. RIGHT-CLICK on it
+   3. Select "Share"
+   4. Look for "Restricted" dropdown
+   5. Click it and select "Anyone with the link"
+   6. Make sure permission is "Viewer"
+   7. Click "Copy link" button ✓
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+STEP 3: SAVE THE LINK
+═══════════════════════
+
+   1. The link is now in your clipboard
+   2. Open Notepad or any text editor
+   3. Press Ctrl+V to paste
+   4. Save it for your hackathon submission!
+
+   Your link will look like:
+   https://drive.google.com/file/d/XXXXXXXXXX/view?usp=sharing
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+✅ VERIFY IT WORKS
+═══════════════════
+
+   1. Open a new incognito/private browser window
+   2. Paste your link
+   3. The video should play! ✓
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+🎯 YOU'RE DONE! Use this link in your hackathon submission.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Need help? Check: GOOGLE_DRIVE_UPLOAD_GUIDE.md
