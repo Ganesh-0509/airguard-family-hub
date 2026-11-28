@@ -21,8 +21,6 @@ import { forecastRequestSchema } from "@/validators/schemas";
 import { cache, forecastCacheKey } from "@/services/cache";
 import type { AqiForecast } from "@/domain/types";
 
-export const dynamic = "force-dynamic";
-
 export async function GET(request: NextRequest) {
   try {
     // Rate limiting
