@@ -23,6 +23,7 @@ import { planRequestSchema } from "@/validators/schemas";
 import { randomUUID } from "crypto";
 import type { FamilyProfile } from "@/domain/types";
 
+export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 export async function POST(request: NextRequest) {

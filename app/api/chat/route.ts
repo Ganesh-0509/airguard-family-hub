@@ -18,6 +18,7 @@ import {
 import { RATE_LIMITS } from "@/config/constants";
 import { chatMessageSchema } from "@/validators/schemas";
 
+export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 export async function POST(request: NextRequest) {

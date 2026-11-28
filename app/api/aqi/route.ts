@@ -19,6 +19,8 @@ import {
 import { RATE_LIMITS, METRO_PRESETS } from "@/config/constants";
 import { locationQuerySchema } from "@/validators/schemas";
 
+export const dynamic = "force-dynamic";
+
 export async function GET(request: NextRequest) {
   try {
     // Rate limiting
