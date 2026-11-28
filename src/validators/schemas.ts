@@ -14,8 +14,8 @@ export const coordinatesSchema = z.object({
 
 /** Location Query Schema */
 export const locationQuerySchema = z.object({
-  lat: z.coerce.number().min(-90).max(90),
-  lon: z.coerce.number().min(-180).max(180),
+  lat: z.coerce.number().min(-90).max(90).optional(),
+  lon: z.coerce.number().min(-180).max(180).optional(),
   city: z.string().optional(),
 });
 
@@ -89,7 +89,7 @@ export const chatMessageSchema = z.object({
       });
       return sanitized;
     }),
-  familyId: z.string().uuid(),
+  familyId: z.string().optional(),
   language: languageSchema.default("en"),
   conversationHistory: z
     .array(
@@ -118,7 +118,7 @@ export const webhookEventSchema = z.object({
     "family.alert",
     "achievement.unlocked",
   ]),
-  familyId: z.string().uuid(),
+  familyId: z.string().optional(),
   deviceIds: z.array(z.string()).optional(),
   targetUrl: z.string().url(),
   secret: z.string().min(32),
@@ -126,7 +126,7 @@ export const webhookEventSchema = z.object({
 
 /** Achievement Progress Schema */
 export const achievementProgressSchema = z.object({
-  familyId: z.string().uuid(),
+  familyId: z.string().optional(),
   actionType: z.enum([
     "carpool",
     "purifier_use",
@@ -140,14 +140,14 @@ export const achievementProgressSchema = z.object({
 
 /** Community Challenge Participation Schema */
 export const challengeParticipationSchema = z.object({
-  familyId: z.string().uuid(),
+  familyId: z.string().optional(),
   challengeId: z.string().uuid(),
   contributionValue: z.number().min(0),
 });
 
 /** Health Score Calculation Request */
 export const healthScoreRequestSchema = z.object({
-  familyId: z.string().uuid(),
+  familyId: z.string().optional(),
   timeRange: z.enum(["daily", "weekly", "monthly"]).default("weekly"),
 });
 

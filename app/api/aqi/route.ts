@@ -16,7 +16,7 @@ import {
   extractIpAddress,
   aqiRateLimiter,
 } from "@/services/rate-limiter";
-import { RATE_LIMITS } from "@/config/constants";
+import { RATE_LIMITS, METRO_PRESETS } from "@/config/constants";
 import { locationQuerySchema } from "@/validators/schemas";
 
 export async function GET(request: NextRequest) {
@@ -31,12 +31,25 @@ export async function GET(request: NextRequest) {
 
     // Extract and validate query parameters
     const searchParams = request.nextUrl.searchParams;
-    const lat = searchParams.get("lat");
-    const lon = searchParams.get("lon");
-    const city = searchParams.get("city") || undefined;
+    let lat = searchParams.get("lat");
+    let lon = searchParams.get("lon");
+    let city = searchParams.get("city") || undefined;
+
+    if ((!lat || !lon) && city) {
+      const match = METRO_PRESETS.find(
+        (p) =>
+          p.name.toLowerCase() === city!.toLowerCase() ||
+          p.id.toLowerCase() === city!.toLowerCase()
+      );
+      if (match) {
+        lat = match.lat.toString();
+        lon = match.lon.toString();
+        city = match.name;
+      }
+    }
 
     if (!lat || !lon) {
-      return validationErrorResponse("Missing required parameters: lat and lon");
+      return validationErrorResponse("Missing required parameters: lat and lon (or valid city)");
     }
 
     const validated = locationQuerySchema.safeParse({
@@ -45,10 +58,10 @@ export async function GET(request: NextRequest) {
       city,
     });
 
-    if (!validated.success) {
+    if (!validated.success || validated.data.lat === undefined || validated.data.lon === undefined) {
       return validationErrorResponse(
         "Invalid coordinates",
-        validated.error.issues
+        validated.success ? [] : validated.error.issues
       );
     }
 

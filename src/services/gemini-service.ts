@@ -17,7 +17,7 @@ import { cache, planCacheKey } from "./cache";
 import { CACHE_TTL_MS } from "@/config/constants";
 
 const API_KEY = process.env.GEMINI_API_KEY || "";
-const MODEL_NAME = process.env.GEMINI_MODEL || "gemini-2.0-flash-exp";
+const MODEL_NAME = process.env.GEMINI_MODEL || "gemini-3.8-flash";
 
 let genAI: GoogleGenerativeAI | null = null;
 

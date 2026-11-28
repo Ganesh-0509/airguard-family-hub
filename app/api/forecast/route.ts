@@ -16,7 +16,7 @@ import {
   extractIpAddress,
   forecastRateLimiter,
 } from "@/services/rate-limiter";
-import { RATE_LIMITS, CACHE_TTL_MS } from "@/config/constants";
+import { RATE_LIMITS, CACHE_TTL_MS, METRO_PRESETS } from "@/config/constants";
 import { forecastRequestSchema } from "@/validators/schemas";
 import { cache, forecastCacheKey } from "@/services/cache";
 import type { AqiForecast } from "@/domain/types";
@@ -37,12 +37,25 @@ export async function GET(request: NextRequest) {
 
     // Extract and validate query parameters
     const searchParams = request.nextUrl.searchParams;
-    const lat = searchParams.get("lat");
-    const lon = searchParams.get("lon");
+    let lat = searchParams.get("lat");
+    let lon = searchParams.get("lon");
+    const city = searchParams.get("city") || undefined;
     const hours = searchParams.get("hours") || "24";
 
+    if ((!lat || !lon) && city) {
+      const match = METRO_PRESETS.find(
+        (p) =>
+          p.name.toLowerCase() === city.toLowerCase() ||
+          p.id.toLowerCase() === city.toLowerCase()
+      );
+      if (match) {
+        lat = match.lat.toString();
+        lon = match.lon.toString();
+      }
+    }
+
     if (!lat || !lon) {
-      return validationErrorResponse("Missing required parameters: lat and lon");
+      return validationErrorResponse("Missing required parameters: lat and lon (or valid city)");
     }
 
     const validated = forecastRequestSchema.safeParse({
