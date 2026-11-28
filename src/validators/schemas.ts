@@ -24,7 +24,7 @@ export const languageSchema = z.enum(SUPPORTED_LANGUAGES);
 
 /** Family Member Schema */
 export const familyMemberSchema = z.object({
-  id: z.string().uuid().optional(),
+  id: z.string().optional(),
   name: z.string().min(1).max(100),
   age: z.number().int().min(0).max(120),
   ageCategory: z.enum([
@@ -47,7 +47,7 @@ export const familyMemberSchema = z.object({
 
 /** Family Profile Schema */
 export const familyProfileSchema = z.object({
-  id: z.string().uuid().optional(),
+  id: z.string().optional(),
   householdName: z.string().min(1).max(100),
   members: z.array(familyMemberSchema).min(1).max(10),
   location: coordinatesSchema,

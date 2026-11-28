@@ -55,8 +55,9 @@ export function ActionPlanModal({
       }
 
       const json = await res.json();
-      setPlan(json.data.actionPlan);
-      setImpact(json.data.impact);
+      const planData = json.data.actionPlan;
+      setPlan(planData);
+      setImpact(json.data.impact || planData?.predictedImpact);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Plan generation failed");
     } finally {

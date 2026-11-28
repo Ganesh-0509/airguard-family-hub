@@ -116,7 +116,11 @@ export async function generateActionPlan(
 
     const response = result.response;
     const text = response.text();
-    const parsed = JSON.parse(text) as {
+    const cleanedText = text
+      .replace(/^```(?:json)?\s*/i, "")
+      .replace(/\s*```$/i, "")
+      .trim();
+    const parsed = JSON.parse(cleanedText) as {
       routines?: Array<{
         timeWindow: string;
         activity: string;
