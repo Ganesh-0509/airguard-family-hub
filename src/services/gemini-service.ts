@@ -103,16 +103,22 @@ export async function generateActionPlan(
 
     const prompt = buildActionPlanPrompt(familyProfile, aqiReading, language);
 
-    const result = await model.generateContent({
+    const timeoutPromise = new Promise<never>((_, reject) =>
+      setTimeout(() => reject(new Error("Gemini plan generation timed out")), 12000)
+    );
+
+    const generatePromise = model.generateContent({
       contents: [{ role: "user", parts: [{ text: prompt }] }],
       generationConfig: {
         temperature: 0.7,
         topK: 40,
         topP: 0.95,
-        maxOutputTokens: 8192,
+        maxOutputTokens: 4096,
         responseMimeType: "application/json",
       },
     });
+
+    const result = await Promise.race([generatePromise, timeoutPromise]);
 
     const response = result.response;
     const text = response.text();
