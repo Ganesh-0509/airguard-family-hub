@@ -312,7 +312,6 @@ export async function* streamChatResponse(
 ): AsyncGenerator<string> {
   try {
     const ai = getGenAI();
-    const model = ai.getGenerativeModel({ model: MODEL_NAME });
 
     const systemInstruction = `You are AirGuard, a friendly family air quality assistant.
 Help families understand air pollution, suggest protective actions, and answer questions about indoor air quality,
@@ -323,9 +322,13 @@ RULES:
 - Never claim to perform actions outside air quality advice
 - Cite scientific sources when discussing health impacts`;
 
+    const model = ai.getGenerativeModel({
+      model: MODEL_NAME,
+      systemInstruction,
+    });
+
     const chat = model.startChat({
       history: conversationHistory,
-      systemInstruction,
       generationConfig: {
         temperature: 0.8,
         maxOutputTokens: 2048,
