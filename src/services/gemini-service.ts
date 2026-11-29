@@ -15,6 +15,9 @@ import type {
 } from "@/domain/types";
 import { cache, planCacheKey } from "./cache";
 import { CACHE_TTL_MS } from "@/config/constants";
+import { generateFallbackPlan } from "./fallback-plan";
+
+export { generateFallbackPlan };
 
 const API_KEY = process.env.GEMINI_API_KEY || "";
 const MODEL_NAME = process.env.GEMINI_MODEL || "gemini-3.8-flash";
@@ -42,44 +45,26 @@ function buildActionPlanPrompt(
   aqiReading: AqiReading,
   language: string = "en"
 ): string {
-  const membersSummary = familyProfile.members
+  const members = familyProfile.members
     .map(
       (m: FamilyMember) =>
-        `- ${m.name}, age ${m.age}, ${m.ageCategory}, health vulnerability: ${m.healthVulnerability}, ` +
-        `respiratory: ${m.hasRespiratory}, cardiac: ${m.hasCardiac}, allergies: ${m.hasAllergies}, ` +
+        `- ${m.name}, age ${m.age} (${m.ageCategory}), risk: ${m.healthVulnerability}, ` +
+        `resp: ${m.hasRespiratory}, cardiac: ${m.hasCardiac}, allergies: ${m.hasAllergies}, ` +
         `activity: ${m.activityLevel}, commute: ${m.commuteMode} ${m.commuteDistanceKm}km`
     )
     .join("\n");
 
-  return `You are AirGuard, an AI family air quality advisor. Generate a personalized action plan.
+  const lang = language === "hi" ? "Hindi" : language === "ta" ? "Tamil" : "English";
 
-FAMILY PROFILE:
-${membersSummary}
-
-LOCATION: ${familyProfile.cityName} (${familyProfile.location.latitude}, ${familyProfile.location.longitude})
-DWELLING: ${familyProfile.dwellingType}
-AIR PURIFIER: ${familyProfile.hasAirPurifier ? "Yes" : "No"}
-INDOOR PLANTS: ${familyProfile.hasIndoorPlants ? "Yes" : "No"}
-COOKING FUEL: ${familyProfile.cookingFuel}
-
-CURRENT AIR QUALITY:
-- US AQI: ${aqiReading.usAqi} (${aqiReading.category})
-- PM2.5: ${aqiReading.pm25} µg/m³
-- PM10: ${aqiReading.pm10} µg/m³
-- Temperature: ${aqiReading.temperature}°C
-- Humidity: ${aqiReading.humidity}%
-- Wind Speed: ${aqiReading.windSpeed} km/h
-- Boundary Layer Height: ${aqiReading.boundaryLayerHeight}m
-- Inversion Detected: ${aqiReading.inversionDetected ? "YES" : "NO"}
-
+  return `You are AirGuard, an AI family air quality advisor. Generate a personalized action plan in JSON format.
+FAMILY: ${members}
+LOCATION: ${familyProfile.cityName} (${familyProfile.location.latitude}, ${familyProfile.location.longitude}), Dwelling: ${familyProfile.dwellingType}, Purifier: ${familyProfile.hasAirPurifier ? "Yes" : "No"}
+CURRENT AQI: ${aqiReading.usAqi} (${aqiReading.category}), PM2.5: ${aqiReading.pm25} µg/m³, Inversion: ${aqiReading.inversionDetected ? "YES" : "NO"}
 INSTRUCTIONS:
-1. Create 4-6 specific daily routines with time windows, targeting family members by their health needs
-2. Provide 5-8 indoor air quality hacks, categorized by cost (free, under_500, under_2000, over_2000)
-3. Suggest transport alternatives for each commuting member with specific CO2 and PM2.5 savings
-4. Give member-specific guidance based on age and health vulnerabilities
-5. Output language: ${language === "hi" ? "Hindi" : language === "ta" ? "Tamil" : "English"}
-
-Generate a comprehensive, actionable plan in JSON format.`;
+1. Provide 4-6 daily routines with timeWindow, activity, recommendation, reasoning, priority (critical/high/medium/low), and targetMembers.
+2. Provide 4-6 indoorHacks with title, description, costTier (free/under_500/under_2000/over_2000), effectiveness (0-100), implementationTime, materials, instructions.
+3. Provide memberGuidance with memberName, riskLevel, specificActions, medicationReminders, outdoorRestrictions, maskRequired.
+Language: ${lang}.`;
 }
 
 /**
@@ -218,89 +203,6 @@ export async function generateActionPlan(
     // Return fallback plan
     return generateFallbackPlan(familyProfile, aqiReading);
   }
-}
-
-/**
- * Generates deterministic fallback plan when AI is unavailable
- */
-export function generateFallbackPlan(
-  familyProfile: FamilyProfile,
-  aqiReading: AqiReading
-): ActionPlan {
-  const isHazardous = aqiReading.usAqi > 300;
-  const isUnhealthy = aqiReading.usAqi > 150;
-
-  return {
-    familyId: familyProfile.id || "default",
-    timestamp: new Date().toISOString(),
-    currentAqi: aqiReading.usAqi,
-    category: aqiReading.category,
-    routines: [
-      {
-        timeWindow: "06:00-09:00",
-        activity: "Morning Routine",
-        recommendation: isHazardous
-          ? "Stay indoors, avoid all outdoor activities"
-          : "Limit outdoor time, wear N95 mask if going out",
-        reasoning: "Peak pollution hours during morning traffic and temperature inversion",
-        priority: isHazardous ? ("critical" as const) : ("high" as const),
-        targetMembers: familyProfile.members.map((m: FamilyMember) => m.id),
-      },
-      {
-        timeWindow: "13:00-16:00",
-        activity: "Afternoon Window",
-        recommendation: "Best time for outdoor activities if AQI permits",
-        reasoning: "Solar heating lifts boundary layer, improving dispersion",
-        priority: "medium" as const,
-        targetMembers: familyProfile.members.map((m: FamilyMember) => m.id),
-      },
-    ],
-    indoorHacks: [
-      {
-        title: "Damp Mopping",
-        description: "Wet mop floors twice daily to capture settled particles",
-        costTier: "free",
-        effectiveness: 20,
-        implementationTime: "15 mins",
-        materials: ["Bucket", "Mop", "Water"],
-        instructions: ["Use damp (not wet) mop", "Start from far corner", "Change water frequently"],
-      },
-      {
-        title: "DIY Box Fan Filter",
-        description: "Attach MERV-13 filter to box fan for cost-effective air cleaning",
-        costTier: "under_500",
-        effectiveness: 65,
-        implementationTime: "10 mins",
-        materials: ["20-inch box fan", "MERV-13 filter", "Tape"],
-        instructions: [
-          "Attach filter to intake side",
-          "Secure with duct tape",
-          "Run on medium speed",
-        ],
-      },
-    ],
-    transportAlternatives: [],
-    memberSpecificGuidance: familyProfile.members.map((m: FamilyMember) => ({
-      memberId: m.id,
-      memberName: m.name,
-      riskLevel: m.healthVulnerability === "CRITICAL" ? ("critical" as const) : ("moderate" as const),
-      specificActions: [
-        isHazardous ? "Stay indoors completely" : "Limit outdoor exposure",
-        m.hasRespiratory ? "Keep rescue inhaler accessible" : "",
-      ].filter(Boolean) as string[],
-      medicationReminders: [],
-      outdoorRestrictions: isHazardous,
-      maskRequired: isUnhealthy,
-    })),
-    predictedImpact: {
-      dailyPm25ReductionUg: 0,
-      cigarettesAvoided: 0,
-      co2SavedKg: 0,
-      healthScoreImprovement: 0,
-      monthlyHealthCostAvoidance: 0,
-    },
-    isFallback: true,
-  };
 }
 
 /**

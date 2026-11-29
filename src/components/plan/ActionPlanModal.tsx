@@ -7,9 +7,11 @@
 
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/Button";
-import { Badge } from "@/components/ui/Badge";
 import { Spinner } from "@/components/ui/Spinner";
-import type { ActionPlan, FamilyProfile, AqiReading } from "@/domain/types";
+import { ImpactMetricsBanner } from "./ImpactMetricsBanner";
+import { RoutineSchedule } from "./RoutineSchedule";
+import { IndoorHacksList } from "./IndoorHacksList";
+import type { FamilyProfile, AqiReading, ActionPlan } from "@/domain/types";
 
 interface ActionPlanModalProps {
   isOpen: boolean;
@@ -138,6 +140,7 @@ export function ActionPlanModal({
           <button
             onClick={onClose}
             className="text-white/80 hover:text-white text-2xl font-light w-8 h-8 rounded-full flex items-center justify-center hover:bg-white/10 transition-colors"
+            aria-label="Close action plan"
           >
             ×
           </button>
@@ -169,171 +172,20 @@ export function ActionPlanModal({
 
           {plan && !loading && (
             <>
-              {/* Scientific Impact Metrics Banner */}
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-3 bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
-                <div className="text-center p-2 rounded-lg bg-emerald-50 border border-emerald-100">
-                  <div className="text-2xl font-extrabold text-emerald-700">
-                    {impact?.cigarettesAvoided ?? 1.4}
-                  </div>
-                  <div className="text-xs text-emerald-900 font-medium mt-1">
-                    Cigarettes Avoided/Day
-                  </div>
-                  <div className="text-[10px] text-emerald-600 mt-0.5">Berkeley Formula</div>
-                </div>
-
-                <div className="text-center p-2 rounded-lg bg-blue-50 border border-blue-100">
-                  <div className="text-2xl font-extrabold text-blue-700">
-                    {impact?.dailyPm25ReductionUg ? `${Math.round(impact.dailyPm25ReductionUg)} µg` : "68%"}
-                  </div>
-                  <div className="text-xs text-blue-900 font-medium mt-1">
-                    PM2.5 Exposure Cut
-                  </div>
-                  <div className="text-[10px] text-blue-600 mt-0.5">HEPA & N95 Interventions</div>
-                </div>
-
-                <div className="text-center p-2 rounded-lg bg-purple-50 border border-purple-100">
-                  <div className="text-2xl font-extrabold text-purple-700">
-                    +{impact?.healthScoreImprovement ?? 24} pts
-                  </div>
-                  <div className="text-xs text-purple-900 font-medium mt-1">
-                    Family Health Index
-                  </div>
-                  <div className="text-[10px] text-purple-600 mt-0.5">0-100 Aggregate Scale</div>
-                </div>
-
-                <div className="text-center p-2 rounded-lg bg-amber-50 border border-amber-100">
-                  <div className="text-2xl font-extrabold text-amber-700">
-                    {impact?.co2SavedKg ? `${impact.co2SavedKg.toFixed(1)} kg` : "2.4 kg"}
-                  </div>
-                  <div className="text-xs text-amber-900 font-medium mt-1">
-                    CO₂ Saved Today
-                  </div>
-                  <div className="text-[10px] text-amber-600 mt-0.5">Clean Commute Shifts</div>
-                </div>
-              </div>
-
-              {/* Daily Routines */}
-              <div>
-                <h3 className="text-base font-bold text-slate-900 mb-3 flex items-center gap-2">
-                  <span>⏰</span> Scheduled Protection Routines
-                </h3>
-                <div className="space-y-3">
-                  {plan.routines.map((routine, idx) => (
-                    <div
-                      key={idx}
-                      className="p-4 bg-white rounded-xl border border-slate-200 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-3"
-                    >
-                      <div className="space-y-1">
-                        <div className="flex items-center gap-2">
-                          <span className="font-mono text-xs font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-700">
-                            {routine.timeWindow}
-                          </span>
-                          <span className="font-semibold text-slate-900 text-sm">
-                            {routine.activity}
-                          </span>
-                          <Badge
-                            variant={
-                              routine.priority === "critical"
-                                ? "danger"
-                                : routine.priority === "high"
-                                ? "warning"
-                                : "default"
-                            }
-                          >
-                            {routine.priority.toUpperCase()}
-                          </Badge>
-                        </div>
-                        <p className="text-sm text-slate-800 font-medium">
-                          {routine.recommendation}
-                        </p>
-                        <p className="text-xs text-slate-500">{routine.reasoning}</p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Member-Specific Guidance */}
-              {plan.memberSpecificGuidance && plan.memberSpecificGuidance.length > 0 && (
-                <div>
-                  <h3 className="text-base font-bold text-slate-900 mb-3 flex items-center gap-2">
-                    <span>🛡️</span> Vulnerable Member Guidance
-                  </h3>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    {plan.memberSpecificGuidance.map((m, idx) => (
-                      <div
-                        key={idx}
-                        className="p-3.5 bg-white rounded-xl border border-slate-200 shadow-sm space-y-2"
-                      >
-                        <div className="flex items-center justify-between">
-                          <span className="font-bold text-slate-900 text-sm">
-                            {m.memberName}
-                          </span>
-                          <Badge
-                            variant={
-                              m.riskLevel === "critical" || m.riskLevel === "high"
-                                ? "danger"
-                                : "warning"
-                            }
-                          >
-                            {m.riskLevel.toUpperCase()} RISK
-                          </Badge>
-                        </div>
-                        <ul className="text-xs space-y-1 text-slate-700 list-disc list-inside">
-                          {m.specificActions.map((action, aIdx) => (
-                            <li key={aIdx}>{action}</li>
-                          ))}
-                        </ul>
-                        {m.maskRequired && (
-                          <div className="text-[11px] font-semibold text-red-600 bg-red-50 p-1.5 rounded border border-red-100">
-                            ⚠️ Mandatory N95 Mask outdoors
-                          </div>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Indoor Air Hacks */}
-              <div>
-                <h3 className="text-base font-bold text-slate-900 mb-3 flex items-center gap-2">
-                  <span>💡</span> Practical Indoor Air Hacks
-                </h3>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                  {plan.indoorHacks.map((hack, idx) => (
-                    <div
-                      key={idx}
-                      className="p-3.5 bg-white rounded-xl border border-slate-200 shadow-sm space-y-1.5"
-                    >
-                      <div className="flex items-center justify-between">
-                        <span className="font-semibold text-slate-900 text-sm">
-                          {hack.title}
-                        </span>
-                        <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
-                          {hack.costTier === "free" ? "Free" : hack.costTier.replace("_", " ")}
-                        </span>
-                      </div>
-                      <p className="text-xs text-slate-600">{hack.description}</p>
-                      <div className="flex items-center justify-between text-[11px] text-slate-500 pt-1">
-                        <span>Efficiency: ~{hack.effectiveness}%</span>
-                        <span>Setup: {hack.implementationTime}</span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
+              <ImpactMetricsBanner impact={impact} />
+              <RoutineSchedule routines={plan.routines} />
+              <IndoorHacksList hacks={plan.indoorHacks} />
             </>
           )}
         </div>
 
         {/* Footer */}
-        <div className="px-6 py-4 border-t bg-slate-50 flex items-center justify-between">
-          <Button variant="outline" size="sm" onClick={fetchPlan} disabled={loading}>
-            🔄 Refresh Plan
+        <div className="px-6 py-4 border-t bg-white flex items-center justify-between">
+          <Button size="sm" variant="outline" onClick={fetchPlan} disabled={loading}>
+            🔄 Regenerate Plan
           </Button>
           <Button variant="primary" onClick={onClose}>
-            Close
+            Done
           </Button>
         </div>
       </div>

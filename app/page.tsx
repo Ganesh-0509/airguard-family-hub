@@ -1,47 +1,43 @@
 /**
- * Home Page - Main Dashboard
+ * AirGuard Family Hub - Main Dashboard Page
  * @module app/page
  */
 
 "use client";
 
 import { useState, useEffect } from "react";
-import { Button } from "@/components/ui/Button";
-import { Spinner } from "@/components/ui/Spinner";
-import { Alert, AlertDescription } from "@/components/ui/Alert";
 import { AqiOverview } from "@/components/aqi/AqiOverview";
-import { HazardousBanner } from "@/components/aqi/HazardousBanner";
 import { ForecastChart } from "@/components/aqi/ForecastChart";
+import { HazardousBanner } from "@/components/aqi/HazardousBanner";
+import { Alert, AlertDescription } from "@/components/ui/Alert";
+import { Spinner } from "@/components/ui/Spinner";
+import { Button } from "@/components/ui/Button";
 import { FamilyProfileModal } from "@/components/family/FamilyProfileModal";
 import { ActionPlanModal } from "@/components/plan/ActionPlanModal";
 import { ChatModal } from "@/components/chat/ChatModal";
+import { Navbar } from "@/components/layout/Navbar";
+import { CitySelector } from "@/components/layout/CitySelector";
+import { QuickActionsBar } from "@/components/layout/QuickActionsBar";
+import { WhyAirGuardCard } from "@/components/layout/WhyAirGuardCard";
 import { METRO_PRESETS } from "@/config/constants";
 import type { AqiReading, AqiForecast, FamilyProfile } from "@/domain/types";
 
-// Default household profile
-const DEFAULT_FAMILY_PROFILE: FamilyProfile = {
-  id: "00000000-0000-4000-8000-000000000001",
+const INITIAL_FAMILY: FamilyProfile = {
+  id: "family-default-1",
   householdName: "Sharma Family",
-  createdAt: "2026-11-28T00:00:00.000Z",
-  updatedAt: "2026-11-28T00:00:00.000Z",
+  cityName: "Delhi NCR",
+  location: { latitude: 28.61, longitude: 77.21 },
+  dwellingType: "apartment",
+  hasAirPurifier: true,
+  hasIndoorPlants: true,
+  cookingFuel: "electric",
+  createdAt: "2026-11-20T00:00:00.000Z",
+  updatedAt: "2026-11-20T00:00:00.000Z",
   members: [
     {
-      id: "m-1",
-      name: "Aarav",
-      age: 8,
-      ageCategory: "CHILD",
-      healthVulnerability: "HIGH",
-      hasRespiratory: true,
-      hasCardiac: false,
-      hasAllergies: true,
-      activityLevel: "moderate",
-      commuteMode: "CARPOOL",
-      commuteDistanceKm: 6,
-    },
-    {
-      id: "m-2",
-      name: "Pooja",
-      age: 36,
+      id: "mem-1",
+      name: "Rajesh",
+      age: 42,
       ageCategory: "ADULT",
       healthVulnerability: "LOW",
       hasRespiratory: false,
@@ -49,11 +45,37 @@ const DEFAULT_FAMILY_PROFILE: FamilyProfile = {
       hasAllergies: false,
       activityLevel: "moderate",
       commuteMode: "METRO",
-      commuteDistanceKm: 14,
+      commuteDistanceKm: 18,
     },
     {
-      id: "m-3",
-      name: "Dadaji",
+      id: "mem-2",
+      name: "Priya",
+      age: 39,
+      ageCategory: "ADULT",
+      healthVulnerability: "MODERATE",
+      hasRespiratory: false,
+      hasCardiac: false,
+      hasAllergies: true,
+      activityLevel: "moderate",
+      commuteMode: "CARPOOL",
+      commuteDistanceKm: 12,
+    },
+    {
+      id: "mem-3",
+      name: "Aarav",
+      age: 7,
+      ageCategory: "CHILD",
+      healthVulnerability: "HIGH",
+      hasRespiratory: true,
+      hasCardiac: false,
+      hasAllergies: true,
+      activityLevel: "active",
+      commuteMode: "BUS",
+      commuteDistanceKm: 4,
+    },
+    {
+      id: "mem-4",
+      name: "Savitri Devi",
       age: 68,
       ageCategory: "SENIOR",
       healthVulnerability: "CRITICAL",
@@ -62,55 +84,39 @@ const DEFAULT_FAMILY_PROFILE: FamilyProfile = {
       hasAllergies: false,
       activityLevel: "sedentary",
       commuteMode: "WALK",
-      commuteDistanceKm: 1,
+      commuteDistanceKm: 0,
     },
   ],
-  location: {
-    latitude: 28.61,
-    longitude: 77.23,
-  },
-  cityName: "Delhi",
-  dwellingType: "apartment",
-  hasAirPurifier: true,
-  hasIndoorPlants: true,
-  cookingFuel: "gas",
 };
 
 export default function Home() {
-  const [aqiReading, setAqiReading] = useState<AqiReading | null>(null);
-  const [forecast, setForecast] = useState<AqiForecast | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [selectedCity, setSelectedCity] = useState<typeof METRO_PRESETS[number]>(
+  const [selectedCity, setSelectedCity] = useState<(typeof METRO_PRESETS)[number]>(
     METRO_PRESETS[0]
   );
+  const [aqiReading, setAqiReading] = useState<AqiReading | null>(null);
+  const [forecast, setForecast] = useState<AqiForecast | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  // Modals state
-  const [familyProfile, setFamilyProfile] = useState<FamilyProfile>(DEFAULT_FAMILY_PROFILE);
+  const [familyProfile, setFamilyProfile] = useState<FamilyProfile>(INITIAL_FAMILY);
   const [isFamilyModalOpen, setIsFamilyModalOpen] = useState(false);
   const [isPlanModalOpen, setIsPlanModalOpen] = useState(false);
   const [isChatModalOpen, setIsChatModalOpen] = useState(false);
 
-  // Fetch AQI data
   const fetchAqiData = async (lat: number, lon: number, cityName: string) => {
     setLoading(true);
     setError(null);
-
     try {
-      // Fetch AQI
-      const aqiResponse = await fetch(
+      const aqiRes = await fetch(
         `/api/aqi?lat=${lat}&lon=${lon}&city=${encodeURIComponent(cityName)}`
       );
-      if (!aqiResponse.ok) throw new Error("Failed to fetch AQI data");
-      const aqiData = await aqiResponse.json();
+      if (!aqiRes.ok) throw new Error("Failed to fetch AQI data");
+      const aqiData = await aqiRes.json();
       setAqiReading(aqiData.data);
 
-      // Fetch Forecast
-      const forecastResponse = await fetch(
-        `/api/forecast?lat=${lat}&lon=${lon}&hours=24`
-      );
-      if (!forecastResponse.ok) throw new Error("Failed to fetch forecast");
-      const forecastData = await forecastResponse.json();
+      const forecastRes = await fetch(`/api/forecast?lat=${lat}&lon=${lon}&hours=24`);
+      if (!forecastRes.ok) throw new Error("Failed to fetch forecast");
+      const forecastData = await forecastRes.json();
       setForecast(forecastData.data);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load data");
@@ -119,7 +125,6 @@ export default function Home() {
     }
   };
 
-  // Load city on mount or change
   useEffect(() => {
     let ignore = false;
     const loadData = async () => {
@@ -162,7 +167,6 @@ export default function Home() {
     };
   }, [selectedCity.lat, selectedCity.lon, selectedCity.name]);
 
-  // Handle city change
   const handleCityChange = (preset: typeof METRO_PRESETS[number]) => {
     setSelectedCity(preset);
     setFamilyProfile((prev) => ({
@@ -172,79 +176,26 @@ export default function Home() {
     }));
   };
 
-  // Count high risk members
   const vulnerableCount = familyProfile.members.filter(
     (m) => m.healthVulnerability === "HIGH" || m.healthVulnerability === "CRITICAL"
   ).length;
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-emerald-50">
-      {/* Header */}
-      <header className="bg-white/80 backdrop-blur-md shadow-sm border-b sticky top-0 z-30">
-        <div className="max-w-7xl mx-auto px-4 py-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-black text-slate-900 tracking-tight flex items-center gap-2">
-              <span>🏠</span> AirGuard Family Hub
-            </h1>
-            <p className="text-xs text-slate-600 mt-0.5">
-              Personalized air quality protection for Indian urban households
-            </p>
-          </div>
+      <Navbar
+        familyProfile={familyProfile}
+        vulnerableCount={vulnerableCount}
+        onOpenFamilyModal={() => setIsFamilyModalOpen(true)}
+        onOpenChatModal={() => setIsChatModalOpen(true)}
+      />
 
-          {/* Family Profile Quick Pill */}
-          <div className="flex items-center gap-3">
-            <button
-              onClick={() => setIsFamilyModalOpen(true)}
-              className="flex items-center gap-2.5 px-3.5 py-1.5 rounded-full border border-blue-200 bg-blue-50/70 hover:bg-blue-100/80 text-blue-900 text-xs font-semibold transition-all shadow-sm"
-              title="Click to view and edit family members"
-            >
-              <span>👨‍👩‍👧‍👦</span>
-              <span>
-                {familyProfile.householdName} ({familyProfile.members.length} members)
-              </span>
-              {vulnerableCount > 0 && (
-                <span className="bg-red-500 text-white text-[10px] px-1.5 py-0.2 rounded-full font-bold">
-                  {vulnerableCount} vulnerable
-                </span>
-              )}
-              <span className="text-blue-500 text-sm font-bold">✏️</span>
-            </button>
-
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setIsChatModalOpen(true)}
-              className="flex items-center gap-1.5 text-xs font-semibold"
-            >
-              <span>💬</span> Ask AI
-            </Button>
-          </div>
-        </div>
-      </header>
-
-      {/* Main Content */}
       <main className="max-w-7xl mx-auto px-4 py-8">
-        {/* City Selector */}
-        <div className="mb-8">
-          <label className="block text-sm font-medium text-slate-700 mb-2">
-            Select Metro City
-          </label>
-          <div className="flex flex-wrap gap-2">
-            {METRO_PRESETS.map((preset) => (
-              <Button
-                key={preset.id}
-                variant={selectedCity.id === preset.id ? "primary" : "outline"}
-                size="sm"
-                onClick={() => handleCityChange(preset)}
-                disabled={loading}
-              >
-                {preset.name}
-              </Button>
-            ))}
-          </div>
-        </div>
+        <CitySelector
+          selectedCityId={selectedCity.id}
+          onSelectCity={handleCityChange}
+          disabled={loading}
+        />
 
-        {/* Loading State */}
         {loading && (
           <div className="flex items-center justify-center py-20">
             <Spinner size="lg" />
@@ -254,7 +205,6 @@ export default function Home() {
           </div>
         )}
 
-        {/* Error State */}
         {error && !loading && (
           <Alert variant="danger" className="mb-6">
             <AlertDescription>
@@ -274,122 +224,41 @@ export default function Home() {
           </Alert>
         )}
 
-        {/* Data Display */}
         {aqiReading && !loading && (
           <div className="space-y-6">
-            {/* Hazardous Banner */}
             <HazardousBanner aqi={aqiReading.usAqi} />
 
-            {/* Main Grid */}
             <div className="grid md:grid-cols-2 gap-6">
-              {/* AQI Overview */}
               <AqiOverview reading={aqiReading} />
-
-              {/* Forecast Chart */}
               {forecast && <ForecastChart forecast={forecast} />}
             </div>
 
-            {/* Interactive Quick Actions Bar */}
-            <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm mt-6">
-              <div className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-3">
-                Family Protection Tools & AI Consultation
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <Button
-                  variant="primary"
-                  className="w-full py-3 flex items-center justify-center gap-2 text-sm font-bold shadow-md hover:shadow-lg transition-all"
-                  onClick={() => setIsPlanModalOpen(true)}
-                >
-                  <span>📋</span> Get Action Plan
-                </Button>
-                <Button
-                  variant="outline"
-                  className="w-full py-3 flex items-center justify-center gap-2 text-sm font-semibold border-slate-300 hover:border-blue-400 hover:bg-blue-50 transition-all"
-                  onClick={() => setIsFamilyModalOpen(true)}
-                >
-                  <span>👨‍👩‍👧‍👦</span> Manage Family Profile
-                </Button>
-                <Button
-                  variant="outline"
-                  className="w-full py-3 flex items-center justify-center gap-2 text-sm font-semibold border-slate-300 hover:border-purple-400 hover:bg-purple-50 transition-all"
-                  onClick={() => setIsChatModalOpen(true)}
-                >
-                  <span>💬</span> Chat with AirGuard AI
-                </Button>
-              </div>
-            </div>
+            <QuickActionsBar
+              onOpenPlan={() => setIsPlanModalOpen(true)}
+              onOpenFamily={() => setIsFamilyModalOpen(true)}
+              onOpenChat={() => setIsChatModalOpen(true)}
+            />
 
-            {/* About & Scientific Architecture */}
-            <div className="bg-blue-50/70 border border-blue-100 rounded-2xl p-6 mt-8">
-              <h3 className="font-bold text-blue-950 mb-2 flex items-center gap-2">
-                <span>💡</span> Why AirGuard Family Hub?
-              </h3>
-              <p className="text-blue-900 text-sm leading-relaxed">
-                Standard apps show one generic AQI number for millions of people. AirGuard
-                personalizes environmental protection for each family member based on age,
-                respiratory vulnerabilities, and activity schedules. All quantitative health
-                metrics use deterministic Berkeley Earth cigarette equivalence math, while
-                Google Gemini AI synthesizes actionable guidance.
-              </p>
-              <div className="grid md:grid-cols-3 gap-4 mt-5 text-sm">
-                <div className="bg-white/80 p-3.5 rounded-xl border border-blue-100 shadow-xs">
-                  <div className="font-bold text-blue-950 flex items-center gap-1.5">
-                    <span>🎯</span> Family-Centric
-                  </div>
-                  <div className="text-blue-800 text-xs mt-1">
-                    Multi-member vulnerability profiles with tailored medication alerts.
-                  </div>
-                </div>
-                <div className="bg-white/80 p-3.5 rounded-xl border border-blue-100 shadow-xs">
-                  <div className="font-bold text-blue-950 flex items-center gap-1.5">
-                    <span>📊</span> Predictive Forecasting
-                  </div>
-                  <div className="text-blue-800 text-xs mt-1">
-                    24h hourly projections to schedule outdoor runs and school pickups.
-                  </div>
-                </div>
-                <div className="bg-white/80 p-3.5 rounded-xl border border-blue-100 shadow-xs">
-                  <div className="font-bold text-blue-950 flex items-center gap-1.5">
-                    <span>🔬</span> Scientific Grounding
-                  </div>
-                  <div className="text-blue-800 text-xs mt-1">
-                    Deterministic cigarette equivalence math with zero AI hallucinations.
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Data Attribution */}
-            <div className="text-center text-xs text-slate-500 pt-4 pb-8">
-              <p>
-                Air quality telemetry from Open-Meteo • Last updated:{" "}
-                {new Date(aqiReading.timestamp).toLocaleTimeString()}
-              </p>
-              <p className="mt-1 font-medium text-slate-600">
-                Built for Hack2skill PromptWars Challenge 6 • Benchmark Architecture: VayuMitra
-              </p>
-            </div>
+            <WhyAirGuardCard lastUpdated={aqiReading.timestamp} />
           </div>
         )}
       </main>
 
-      {/* Interactive Modals */}
+      <FamilyProfileModal
+        isOpen={isFamilyModalOpen}
+        onClose={() => setIsFamilyModalOpen(false)}
+        currentProfile={familyProfile}
+        onSaveProfile={(updated) => setFamilyProfile(updated)}
+      />
+
       {aqiReading && (
         <>
-          <FamilyProfileModal
-            isOpen={isFamilyModalOpen}
-            onClose={() => setIsFamilyModalOpen(false)}
-            profile={familyProfile}
-            onSaveProfile={(updated) => setFamilyProfile(updated)}
-          />
-
           <ActionPlanModal
             isOpen={isPlanModalOpen}
             onClose={() => setIsPlanModalOpen(false)}
             familyProfile={familyProfile}
             currentReading={aqiReading}
           />
-
           <ChatModal
             isOpen={isChatModalOpen}
             onClose={() => setIsChatModalOpen(false)}
