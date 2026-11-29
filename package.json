@@ -42,7 +42,7 @@
     "prettier": "^3.5.2",
     "tailwindcss": "4.3.3",
     "tsx": "^4.23.15",
-    "typescript": "^5",
+    "typescript": "^7",
     "vitest": "^3.0.6",
     "vitest-axe": "^0.1.0"
   }
