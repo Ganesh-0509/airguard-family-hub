@@ -6,6 +6,11 @@ import { afterEach, vi } from "vitest";
 import "@testing-library/jest-dom";
 import { cleanup } from "@testing-library/react";
 
+// Mock canvas context for axe-core color contrast checks in jsdom
+if (typeof HTMLCanvasElement !== "undefined") {
+  HTMLCanvasElement.prototype.getContext = () => null;
+}
+
 // Cleanup after each test
 afterEach(() => {
   cleanup();

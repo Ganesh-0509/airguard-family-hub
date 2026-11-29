@@ -119,11 +119,48 @@ export default function Home() {
     }
   };
 
-  // Load default city on mount
+  // Load city on mount or change
   useEffect(() => {
-    fetchAqiData(selectedCity.lat, selectedCity.lon, selectedCity.name);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    let ignore = false;
+    const loadData = async () => {
+      await Promise.resolve();
+      if (ignore) return;
+      setLoading(true);
+      setError(null);
+
+      try {
+        const [aqiRes, forecastRes] = await Promise.all([
+          fetch(
+            `/api/aqi?lat=${selectedCity.lat}&lon=${selectedCity.lon}&city=${encodeURIComponent(selectedCity.name)}`
+          ),
+          fetch(`/api/forecast?lat=${selectedCity.lat}&lon=${selectedCity.lon}&hours=24`),
+        ]);
+
+        if (ignore) return;
+        if (aqiRes.ok) {
+          const aqiData = await aqiRes.json();
+          setAqiReading(aqiData.data);
+        }
+        if (forecastRes.ok) {
+          const forecastData = await forecastRes.json();
+          setForecast(forecastData.data);
+        }
+      } catch (err) {
+        if (!ignore) {
+          setError(err instanceof Error ? err.message : "Failed to load data");
+        }
+      } finally {
+        if (!ignore) {
+          setLoading(false);
+        }
+      }
+    };
+
+    void loadData();
+    return () => {
+      ignore = true;
+    };
+  }, [selectedCity.lat, selectedCity.lon, selectedCity.name]);
 
   // Handle city change
   const handleCityChange = (preset: typeof METRO_PRESETS[number]) => {
@@ -133,7 +170,6 @@ export default function Home() {
       cityName: preset.name,
       location: { latitude: preset.lat, longitude: preset.lon },
     }));
-    fetchAqiData(preset.lat, preset.lon, preset.name);
   };
 
   // Count high risk members

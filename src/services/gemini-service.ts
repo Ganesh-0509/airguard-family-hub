@@ -223,7 +223,7 @@ export async function generateActionPlan(
 /**
  * Generates deterministic fallback plan when AI is unavailable
  */
-function generateFallbackPlan(
+export function generateFallbackPlan(
   familyProfile: FamilyProfile,
   aqiReading: AqiReading
 ): ActionPlan {

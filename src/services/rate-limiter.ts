@@ -11,7 +11,7 @@ interface RateLimitEntry {
 /**
  * In-memory sliding window rate limiter
  */
-class RateLimiter {
+export class RateLimiter {
   private store: Map<string, RateLimitEntry>;
   private windowMs: number;
 

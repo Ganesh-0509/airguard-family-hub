@@ -82,6 +82,8 @@ export function FamilyProfileModal({
     setHasRespiratory(false);
     setHasCardiac(false);
     setHasAllergies(false);
+    setCommuteMode("METRO");
+    setCommuteDistanceKm(10);
   };
 
   const handleRemoveMember = (id: string) => {
@@ -349,6 +351,43 @@ export function FamilyProfileModal({
                   />
                   Dust / Smog Allergies
                 </label>
+              </div>
+
+              {/* Commute settings */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
+                <div>
+                  <label className="block text-xs text-slate-600 mb-1">
+                    Daily Commute Mode
+                  </label>
+                  <select
+                    value={commuteMode}
+                    onChange={(e) =>
+                      setCommuteMode(
+                        e.target.value as "SOLO_CAR" | "CARPOOL" | "METRO" | "BUS" | "BICYCLE" | "WALK"
+                      )
+                    }
+                    className="w-full h-10 px-3 rounded-lg border border-slate-300 bg-white text-sm"
+                  >
+                    <option value="METRO">Metro / Train</option>
+                    <option value="BUS">Bus / Public Transit</option>
+                    <option value="CARPOOL">Carpool / Shared Cab</option>
+                    <option value="SOLO_CAR">Solo Car / Taxi</option>
+                    <option value="BICYCLE">Bicycle</option>
+                    <option value="WALK">Walking</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs text-slate-600 mb-1">
+                    Commute Distance (km)
+                  </label>
+                  <Input
+                    type="number"
+                    min="0"
+                    max="100"
+                    value={commuteDistanceKm}
+                    onChange={(e) => setCommuteDistanceKm(Number(e.target.value))}
+                  />
+                </div>
               </div>
 
               <div className="flex justify-end gap-2 pt-2">

@@ -43,7 +43,7 @@ export function ChatModal({
       id: "welcome",
       role: "assistant",
       content: `Hello! I'm your AirGuard AI assistant. Current AQI in ${currentReading.cityName || "your city"} is ${currentReading.usAqi} (${currentReading.category}). How can I help protect ${familyProfile.householdName} today?`,
-      time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+      time: "Just now",
     },
   ]);
   const [input, setInput] = useState("");
@@ -60,29 +60,28 @@ export function ChatModal({
     }
   }, [messages, isOpen]);
 
-  if (!isOpen) return null;
-
   const sendMessage = async (textToSend: string) => {
     const query = textToSend.trim();
     if (!query || loading) return;
 
+    const timeStr = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
     const userMsg: Message = {
-      id: `u-${Date.now()}`,
+      id: `u-${messages.length + 1}`,
       role: "user",
       content: query,
-      time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+      time: timeStr,
     };
 
     setMessages((prev) => [...prev, userMsg]);
     setInput("");
     setLoading(true);
 
-    const assistantMsgId = `a-${Date.now()}`;
+    const assistantMsgId = `a-${messages.length + 2}`;
     const initialAssistantMsg: Message = {
       id: assistantMsgId,
       role: "assistant",
       content: "",
-      time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+      time: timeStr,
     };
 
     setMessages((prev) => [...prev, initialAssistantMsg]);
@@ -108,7 +107,7 @@ export function ChatModal({
       // Read SSE stream
       const reader = response.body?.getReader();
       const decoder = new TextDecoder();
-      let accumulated = "";
+      let textBuffer = "";
 
       if (reader) {
         let done = false;
@@ -129,11 +128,12 @@ export function ChatModal({
                 try {
                   const parsed = JSON.parse(data);
                   if (parsed.content) {
-                    accumulated += parsed.content;
+                    textBuffer = textBuffer + parsed.content;
+                    const updateContent = textBuffer;
                     setMessages((prev) =>
                       prev.map((m) =>
                         m.id === assistantMsgId
-                          ? { ...m, content: accumulated }
+                          ? { ...m, content: updateContent }
                           : m
                       )
                     );
@@ -141,11 +141,12 @@ export function ChatModal({
                 } catch {
                   // If plain text chunk
                   if (data) {
-                    accumulated += data;
+                    textBuffer = textBuffer + data;
+                    const updateContent = textBuffer;
                     setMessages((prev) =>
                       prev.map((m) =>
                         m.id === assistantMsgId
-                          ? { ...m, content: accumulated }
+                          ? { ...m, content: updateContent }
                           : m
                       )
                     );
@@ -157,7 +158,7 @@ export function ChatModal({
         }
       }
 
-      if (!accumulated) {
+      if (!textBuffer) {
         // Fallback default message if stream ended empty
         setMessages((prev) =>
           prev.map((m) =>
@@ -192,6 +193,8 @@ export function ChatModal({
     e.preventDefault();
     sendMessage(input);
   };
+
+  if (!isOpen) return null;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 overflow-hidden">

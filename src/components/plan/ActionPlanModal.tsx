@@ -66,11 +66,54 @@ export function ActionPlanModal({
   };
 
   useEffect(() => {
-    if (isOpen) {
-      fetchPlan();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOpen, familyProfile.cityName]);
+    if (!isOpen) return;
+    let ignore = false;
+
+    const loadPlan = async () => {
+      await Promise.resolve();
+      if (ignore) return;
+      setLoading(true);
+      setError(null);
+
+      try {
+        const res = await fetch("/api/recommendations", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            familyProfile,
+            language: "en",
+            includeForecasts: true,
+            includeCommunity: false,
+          }),
+        });
+
+        if (!res.ok) {
+          const errData = await res.json().catch(() => ({}));
+          throw new Error(errData?.error?.message || "Failed to generate plan");
+        }
+
+        const json = await res.json();
+        if (!ignore) {
+          const planData = json.data.actionPlan;
+          setPlan(planData);
+          setImpact(json.data.impact || planData?.predictedImpact);
+        }
+      } catch (err) {
+        if (!ignore) {
+          setError(err instanceof Error ? err.message : "Plan generation failed");
+        }
+      } finally {
+        if (!ignore) {
+          setLoading(false);
+        }
+      }
+    };
+
+    void loadPlan();
+    return () => {
+      ignore = true;
+    };
+  }, [isOpen, familyProfile]);
 
   if (!isOpen) return null;
 
