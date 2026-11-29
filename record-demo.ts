@@ -1,6 +1,6 @@
 /**
  * Demo Video Recorder for AirGuard Family Hub
- * Records a full walkthrough of the application
+ * Records a full interactive walkthrough of the live application
  */
 
 import { chromium } from "@playwright/test";
@@ -14,7 +14,6 @@ async function wait(ms: number) {
 async function recordDemo() {
   console.log("🎬 Starting AirGuard Family Hub demo recording...\n");
 
-  // Create videos directory
   const videosDir = path.join(process.cwd(), "demo-videos");
   if (!fs.existsSync(videosDir)) {
     fs.mkdirSync(videosDir, { recursive: true });
@@ -22,8 +21,7 @@ async function recordDemo() {
 
   // Launch browser with video recording
   const browser = await chromium.launch({
-    headless: false, // Show browser for better recording
-    slowMo: 50, // Slow down actions for visibility
+    headless: true,
   });
 
   const context = await browser.newContext({
@@ -37,114 +35,119 @@ async function recordDemo() {
   const page = await context.newPage();
 
   try {
-    console.log("📱 Navigating to application...");
-    await page.goto("http://localhost:3001", { waitUntil: "networkidle" });
+    const targetUrl = process.env.DEMO_URL || "https://airguard-family-hub.vercel.app";
+    console.log(`📱 Navigating to ${targetUrl}...`);
+    await page.goto(targetUrl, { waitUntil: "networkidle" });
     await wait(3000);
 
-    // Scene 1: Show Header and Title
-    console.log("🎬 Scene 1: Header and Introduction");
+    // Scene 1: Header & Live Overview
+    console.log("🎬 Scene 1: Header and Real-Time AQI Overview");
+    await page.mouse.wheel(0, 150);
     await wait(2500);
 
-    // Scene 2: Show City Selection - Delhi first
-    console.log("🎬 Scene 2: Demonstrating City Selection");
-    await page.mouse.move(400, 300);
-    await wait(1000);
-
-    const cities = ["Delhi", "Mumbai", "Chennai", "Kolkata", "Bangalore"];
+    // Scene 2: City Selection Demonstrating Real-Time Data & Forecasts
+    console.log("🎬 Scene 2: Metro Selection & Telemetry Updates");
+    const cities = ["Mumbai", "Bangalore", "Kolkata", "Delhi"];
     for (const city of cities) {
-      console.log(`  → Selecting ${city}...`);
+      console.log(`  → Switching to ${city}...`);
       await page.click(`button:has-text("${city}")`);
-      await wait(4000); // Wait for data to load and display
+      await wait(3000);
     }
 
-    // Scene 3: Scroll to show AQI Details
-    console.log("🎬 Scene 3: AQI Overview Card");
-    await page.mouse.wheel(0, 200);
+    // Scene 3: Manage Family Health Profile
+    console.log("🎬 Scene 3: Demonstrating Family Profile Management");
+    await page.click('button:has-text("Manage Family Profile")');
     await wait(2500);
-
-    // Scene 4: Show Forecast Chart
-    console.log("🎬 Scene 4: 24-Hour Forecast");
+    // Scroll inside modal to showcase members and vulnerability tags
     await page.mouse.wheel(0, 300);
-    await wait(3000);
-
-    // Scene 5: Show Action Buttons
-    console.log("🎬 Scene 5: Quick Actions");
-    await page.mouse.wheel(0, 200);
     await wait(2500);
+    await page.click('button:has-text("Apply & Save Profile")');
+    await wait(1500);
 
-    // Hover over action buttons
-    await page.hover('button:has-text("Get Action Plan")');
-    await wait(800);
-    await page.hover('button:has-text("Family Profile")');
-    await wait(800);
-    await page.hover('button:has-text("Chat with AirGuard")');
-    await wait(800);
+    // Scene 4: AI Action Plan & Scientific Berkeley Earth Impact
+    console.log("🎬 Scene 4: Generating & Viewing AI Action Plan");
+    await page.click('button:has-text("Get Action Plan")');
+    await wait(3500); // Wait for plan & impact cards
+    // Scroll through the action plan modal
+    await page.mouse.wheel(0, 350);
+    await wait(2500);
+    await page.mouse.wheel(0, 350);
+    await wait(2500);
+    await page.click('button:has-text("Close")');
+    await wait(1500);
 
-    // Scene 6: Show Info Section
-    console.log("🎬 Scene 6: Features Overview");
-    await page.mouse.wheel(0, 300);
-    await wait(3000);
+    // Scene 5: Conversational AI Assistant Chat
+    console.log("🎬 Scene 5: Interactive Chat with AirGuard AI");
+    await page.click('button:has-text("Chat with AirGuard AI")');
+    await wait(2500);
+    // Click a quick question chip
+    const chip = page.locator('button:has-text("What mask is best")').first();
+    if (await chip.isVisible()) {
+      console.log("  → Clicking quick suggestion chip...");
+      await chip.click();
+      await wait(4500); // Wait for response
+    } else {
+      await page.fill('input[placeholder*="Ask about masks"]', "What is the best mask for kids during smog?");
+      await page.click('button:has-text("Send")');
+      await wait(4500);
+    }
+    // Close chat
+    await page.click('button:has-text("×")');
+    await wait(1500);
 
-    // Scene 7: Scroll back to top
-    console.log("🎬 Scene 7: Back to Top");
-    await page.mouse.wheel(0, -1200);
-    await wait(2000);
-
-    // Scene 8: Final demo - show another city
-    console.log("🎬 Scene 8: Final Demo (Lucknow)");
-    await page.click('button:has-text("Lucknow")');
-    await wait(4000);
-
-    // Show the full page one more time
+    // Scene 6: 24-Hour Forecast & Scientific Methodology
+    console.log("🎬 Scene 6: 24-Hour Forecast Chart & Methodology Section");
     await page.mouse.wheel(0, 400);
-    await wait(2000);
-    await page.mouse.wheel(0, -400);
-    await wait(2000);
+    await wait(2500);
+    await page.mouse.wheel(0, 400);
+    await wait(2500);
 
-    console.log("\n✅ Recording complete!");
-    await wait(2000);
+    // Scroll back to top
+    console.log("🎬 Scene 7: Smooth Scroll to Top");
+    await page.mouse.wheel(0, -1500);
+    await wait(2500);
 
+    console.log("\n✅ Interactive demo recording complete!");
   } catch (error) {
     console.error("❌ Error during recording:", error);
     throw error;
   } finally {
-    // Close and save video
-    console.log("\n💾 Saving video...");
+    console.log("\n💾 Finalizing and saving video...");
     await context.close();
     await browser.close();
 
-    // Find the video file
-    await wait(2000); // Wait for file to be written
+    await wait(2000);
     const files = fs.readdirSync(videosDir);
-    const videoFile = files.find((f) => f.endsWith(".webm"));
+    const recordedVideo = files
+      .filter((f) => f.endsWith(".webm") && f !== "airguard-demo.webm")
+      .sort((a, b) => {
+        const statA = fs.statSync(path.join(videosDir, a));
+        const statB = fs.statSync(path.join(videosDir, b));
+        return statB.mtimeMs - statA.mtimeMs;
+      })[0];
 
-    if (videoFile) {
-      const oldPath = path.join(videosDir, videoFile);
-      const newPath = path.join(videosDir, "airguard-demo.webm");
+    const finalPath = path.join(videosDir, "airguard-demo.webm");
 
-      // Remove old file if exists
-      if (fs.existsSync(newPath)) {
-        fs.unlinkSync(newPath);
+    if (recordedVideo) {
+      const recordedPath = path.join(videosDir, recordedVideo);
+      if (fs.existsSync(finalPath)) {
+        fs.unlinkSync(finalPath);
       }
+      fs.renameSync(recordedPath, finalPath);
 
-      fs.renameSync(oldPath, newPath);
-
-      console.log("\n🎉 Demo video saved successfully!");
-      console.log(`📁 Location: ${newPath}`);
-      console.log("\n📊 Video Stats:");
-      const stats = fs.statSync(newPath);
-      console.log(`   Size: ${(stats.size / 1024 / 1024).toFixed(2)} MB`);
-      console.log(`   Format: WebM`);
-      console.log(`   Resolution: 1920x1080`);
-      console.log("\n✅ You can now share this video for your demo!");
-    } else {
-      console.log("\n⚠️  Video file not found. Files in directory:", files);
+      const stats = fs.statSync(finalPath);
+      console.log("\n🎉 New demo video created successfully!");
+      console.log(`📁 File: ${finalPath}`);
+      console.log(`📊 Size: ${(stats.size / 1024 / 1024).toFixed(2)} MB`);
+      console.log(`🎬 Format: WebM (1920x1080)`);
+    } else if (fs.existsSync(finalPath)) {
+      const stats = fs.statSync(finalPath);
+      console.log(`\n🎉 Demo video ready at: ${finalPath} (${(stats.size / 1024 / 1024).toFixed(2)} MB)`);
     }
   }
 }
 
-// Run the demo
 recordDemo().catch((error) => {
-  console.error("Failed to record demo:", error);
+  console.error("Recording failed:", error);
   process.exit(1);
 });
